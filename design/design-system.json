@@ -1,0 +1,46 @@
+{
+  "name": "ForgeFit AI Design System",
+  "version": "3.4.0",
+  "theme": "Ultra-Minimal High-Contrast Dark",
+  "inspiration": ["Apple", "Nike", "Ather Energy", "Linear", "Ultraviolette"],
+  "colors": {
+    "background": {
+      "primary": "#050508",
+      "surface": "#0A0B10",
+      "card": "rgba(15, 17, 24, 0.75)",
+      "cardHover": "rgba(22, 25, 36, 0.85)",
+      "glass": "rgba(10, 12, 18, 0.65)"
+    },
+    "accents": {
+      "cyan": "#00F0FF",
+      "cyanGlow": "rgba(0, 240, 255, 0.35)",
+      "lime": "#00FF66",
+      "limeGlow": "rgba(0, 255, 102, 0.3)",
+      "violet": "#8A2BE2",
+      "violetGlow": "rgba(138, 43, 226, 0.35)",
+      "crimson": "#FF0055"
+    },
+    "text": {
+      "primary": "#FFFFFF",
+      "secondary": "#94A3B8",
+      "muted": "#64748B",
+      "highlight": "#F8FAFC"
+    },
+    "borders": {
+      "subtle": "rgba(255, 255, 255, 0.08)",
+      "glow": "rgba(0, 240, 255, 0.25)"
+    }
+  },
+  "typography": {
+    "headings": "Syne, sans-serif",
+    "body": "Plus Jakarta Sans, sans-serif",
+    "monospace": "JetBrains Mono, monospace"
+  },
+  "radii": {
+    "sm": "8px",
+    "md": "14px",
+    "lg": "24px",
+    "xl": "32px",
+    "pill": "9999px"
+  }
+}
