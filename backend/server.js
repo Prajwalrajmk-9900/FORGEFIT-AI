@@ -251,7 +251,7 @@ app.post('/api/chat', optionalAuth, async (req, res) => {
         }))
       : [];
 
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
     const response = await fetch(geminiUrl, {
       method: 'POST',
       headers: {
@@ -370,7 +370,7 @@ app.post('/api/nutrition/log', optionalAuth, async (req, res) => {
       'Return ONLY a valid JSON object with exact keys: {"name": string, "calories": number, "protein": number, "carbs": number, "fats": number}.',
     ].join('\n');
 
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
     const response = await fetch(geminiUrl, {
       method: 'POST',
       headers: {
