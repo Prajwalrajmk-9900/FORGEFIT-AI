@@ -205,7 +205,7 @@ function buildFallbackCoachingReply(message, profile) {
   return `ForgeBrain baseline for ${name} (${weightKg} kg • ${goal.replace('_', ' ')} • ${dietType}): Target ~${targetCals} kcal and ${targetProtein}g protein/day across ${profile?.daysPerWeek || 4} training days/week. Prioritize progressive overload at RPE 8–8.5 and ${profile?.sleepTarget || 8}h sleep. (Add a valid GEMINI_API_KEY in backend/.env for live Gemini 2.5 Flash coaching.)`;
 }
 
-// ForgeBrain AI Coach Chat Endpoint (Official @google/genai SDK + gemini-2.5-flash)
+// ForgeBrain AI Coach Chat Endpoint (Official @google/genai SDK + gemini-3.6-flash-lite)
 app.post('/api/chat', optionalAuth, async (req, res) => {
   try {
     const { message, history = [], userProfile, userContext = {} } = req.body || {};
