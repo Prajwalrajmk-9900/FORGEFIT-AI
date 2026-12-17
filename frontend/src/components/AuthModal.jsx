@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ArrowRight, ArrowLeft, Lock } from 'lucide-react';
-import { GoogleLogin } from '@react-oauth/google';
 import { parseJsonSafe } from '../utils/safeJson';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -55,7 +54,7 @@ export default function AuthModal({
   const [name, setName] = useState(currentProfile?.name || '');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [socialProvider, setSocialProvider] = useState(null); // null | 'facebook' | 'instagram'
+  const [socialProvider, setSocialProvider] = useState(null); // null | 'google' | 'facebook' | 'instagram'
   const [socialEmail, setSocialEmail] = useState('');
   const [socialName, setSocialName] = useState('');
   const [savedAccounts, setSavedAccounts] = useState(() => loadSavedAccounts());
@@ -119,48 +118,6 @@ export default function AuthModal({
       onClose();
     } catch (err) {
       setError(err.message || 'Unable to connect to authentication server.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Verified Google OAuth 2.0 Handler (real Gmail verification via backend)
-  const handleGoogleSuccess = async (credentialResponse) => {
-    if (!credentialResponse?.credential) {
-      setError('Google did not return a valid credential token.');
-      return;
-    }
-
-    setError('');
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_URL}/api/auth/google`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          credential: credentialResponse.credential,
-          profile: currentProfile,
-          dailyProgress: currentProgress,
-        }),
-      });
-      const data = await parseJsonSafe(res);
-      if (!res.ok || !data.token || !data.user) {
-        throw new Error(data.error || 'Google sign-in verification failed.');
-      }
-
-      const nextSaved = saveAccountToStorage({
-        email: data.user.email,
-        name: data.user.name,
-        provider: 'google',
-      });
-      setSavedAccounts(nextSaved);
-      localStorage.setItem('forgefit_token', data.token);
-      localStorage.setItem('forgefit_user', JSON.stringify(data.user));
-      onAuthSuccess(data.user, data.token);
-      setSocialProvider(null);
-      onClose();
-    } catch (err) {
-      setError(err.message || 'Unable to verify Google sign-in.');
     } finally {
       setLoading(false);
     }
@@ -375,7 +332,7 @@ export default function AuthModal({
                 >
                   <div>
                     <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '6px' }}>
-                      Email Address
+                      {socialProvider === 'google' ? 'Gmail / Email Address' : 'Email Address'}
                     </label>
                     <input
                       type="email"
@@ -567,4 +524,135 @@ export default function AuthModal({
                       style={{
                         fontSize: '0.82rem',
                         color: '#FF5252',
-                        background: 'rgba(255,
+                        background: 'rgba(255, 82, 82, 0.1)',
+                        border: '1px solid rgba(255, 82, 82, 0.25)',
+                        borderRadius: '10px',
+                        padding: '10px 12px',
+                      }}
+                    >
+                      {error}
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="btn btn-emerald"
+                    style={{ width: '100%', padding: '14px', marginTop: '6px', opacity: loading ? 0.7 : 1 }}
+                  >
+                    <span>{loading ? 'Authenticating...' : mode === 'login' ? 'Sign In' : 'Create Account'}</span>
+                    <ArrowRight size={16} />
+                  </button>
+                </form>
+
+                {/* Social OAuth Divider */}
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '12px',
+                    margin: '20px 0 14px',
+                  }}
+                >
+                  <div style={{ flex: 1, height: '1px', background: 'var(--border-subtle)' }} />
+                  <span
+                    className="font-mono"
+                    style={{
+                      fontSize: '0.68rem',
+                      letterSpacing: '0.1em',
+                      color: 'var(--text-muted)',
+                      fontWeight: 600,
+                    }}
+                  >
+                    OR CONTINUE WITH
+                  </span>
+                  <div style={{ flex: 1, height: '1px', background: 'var(--border-subtle)' }} />
+                </div>
+
+                {/* 3-Column Social OAuth Row */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px' }}>
+                  {[
+                    {
+                      id: 'google',
+                      label: 'Google',
+                      icon: (
+                        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                          <path
+                            fill="#EA4335"
+                            d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.8-5.4 3.8-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.3 14.5 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12z"
+                          />
+                        </svg>
+                      ),
+                    },
+                    {
+                      id: 'facebook',
+                      label: 'Facebook',
+                      icon: (
+                        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                          <path
+                            fill="#1877F2"
+                            d="M22.7 12c0-5.9-4.8-10.7-10.7-10.7S1.3 6.1 1.3 12c0 5.3 3.9 9.7 9 10.5v-7.4H7.6V12h2.7V9.6c0-2.7 1.6-4.2 4-4.2 1.2 0 2.4.2 2.4.2v2.6h-1.3c-1.3 0-1.7.8-1.7 1.6V12h2.9l-.5 3.1h-2.4v7.4c5.1-.8 9-5.2 9-10.5z"
+                          />
+                        </svg>
+                      ),
+                    },
+                    {
+                      id: 'instagram',
+                      label: 'Instagram',
+                      icon: (
+                        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                          <defs>
+                            <linearGradient id="igGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                              <stop offset="0%" stopColor="#FD5949" />
+                              <stop offset="50%" stopColor="#D6249F" />
+                              <stop offset="100%" stopColor="#285AEB" />
+                            </linearGradient>
+                          </defs>
+                          <path
+                            fill="url(#igGrad)"
+                            d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"
+                          />
+                        </svg>
+                      ),
+                    },
+                  ].map((social) => (
+                    <button
+                      key={social.id}
+                      type="button"
+                      disabled={loading}
+                      onClick={() => {
+                        setError('');
+                        setSocialEmail('');
+                        setSocialName('');
+                        setSocialProvider(social.id);
+                      }}
+                      className="bento-card-interactive"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '7px',
+                        padding: '11px 10px',
+                        borderRadius: '12px',
+                        background: '#161616',
+                        border: '1px solid rgba(255, 255, 255, 0.08)',
+                        color: '#FFFFFF',
+                        fontSize: '0.78rem',
+                        fontWeight: 600,
+                        cursor: loading ? 'not-allowed' : 'pointer',
+                        opacity: loading ? 0.6 : 1,
+                      }}
+                    >
+                      {social.icon}
+                      <span>{social.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
+  );
+}
