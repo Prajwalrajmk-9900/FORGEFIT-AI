@@ -11,6 +11,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { OAuth2Client } from 'google-auth-library';
 import { JWT_SECRET, requireAuth, optionalAuth } from './middleware/auth.js';
 import {
   initMongo,
@@ -26,6 +27,7 @@ import {
 const app = express();
 const PORT = process.env.PORT || 5000;
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/forgefit';
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 app.use(helmet());
 app.use(cors({ origin: '*' }));
@@ -100,6 +102,54 @@ app.post('/api/auth/login', async (req, res) => {
   } catch (err) {
     console.error('Login error:', err);
     res.status(500).json({ error: 'Login failed.' });
+  }
+});
+
+// Verified Google OAuth 2.0 Sign-In (Real Gmail Verification)
+app.post('/api/auth/google', async (req, res) => {
+  try {
+    const { credential, profile, dailyProgress } = req.body || {};
+    if (!credential) {
+      return res.status(400).json({ error: 'Missing Google credential token.' });
+    }
+
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+
+    const payload = ticket.getPayload();
+    if (!payload || !payload.email_verified) {
+      return res.status(401).json({ error: 'Gmail account is not verified.' });
+    }
+
+    const normalizedEmail = payload.email.trim().toLowerCase();
+    const resolvedName = (payload.name && payload.name.trim()) || 'Google Athlete';
+
+    let user = await findUserByEmail(normalizedEmail);
+    if (!user) {
+      const passwordHash = await bcrypt.hash(`google-oauth-${payload.sub}-${Date.now()}`, 10);
+      user = await createUser({
+        name: resolvedName,
+        email: normalizedEmail,
+        passwordHash,
+        profile: {
+          ...(profile || {}),
+          name: resolvedName,
+          avatar: payload.picture || undefined,
+        },
+        dailyProgress,
+      });
+    } else if (resolvedName && user.name !== resolvedName) {
+      user = await updateUserProfile(user._id || user.id, { name: resolvedName });
+    }
+
+    const sanitized = sanitizeUser(user);
+    const token = jwt.sign({ userId: sanitized.id }, JWT_SECRET, { expiresIn: '7d' });
+    res.json({ token, user: sanitized, provider: 'google' });
+  } catch (err) {
+    console.error('Google OAuth verify error:', err);
+    res.status(401).json({ error: 'Invalid or expired Google token.' });
   }
 });
 
@@ -205,7 +255,7 @@ function buildFallbackCoachingReply(message, profile) {
   return `ForgeBrain baseline for ${name} (${weightKg} kg • ${goal.replace('_', ' ')} • ${dietType}): Target ~${targetCals} kcal and ${targetProtein}g protein/day across ${profile?.daysPerWeek || 4} training days/week. Prioritize progressive overload at RPE 8–8.5 and ${profile?.sleepTarget || 8}h sleep. (Add a valid GEMINI_API_KEY in backend/.env for live Gemini 2.5 Flash coaching.)`;
 }
 
-// ForgeBrain AI Coach Chat Endpoint (Official @google/genai SDK + gemini-3.6-flash-lite)
+// ForgeBrain AI Coach Chat Endpoint (gemini-3.6-flash)
 app.post('/api/chat', optionalAuth, async (req, res) => {
   try {
     const { message, history = [], userProfile, userContext = {} } = req.body || {};
@@ -349,7 +399,7 @@ function parseMealFallback(mealText) {
   };
 }
 
-// ForgeFuel Natural-Language Meal Logger (gemini-2.5-flash + keyword fallback)
+// ForgeFuel Natural-Language Meal Logger (gemini-3.6-flash + keyword fallback)
 app.post('/api/nutrition/log', optionalAuth, async (req, res) => {
   try {
     const { mealText, userProfile = {} } = req.body || {};
