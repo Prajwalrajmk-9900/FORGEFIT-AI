@@ -64,7 +64,6 @@ function getRestAndReps(goal, age, isCompound) {
       rpe: '7.5',
     };
   }
-  // Hypertrophy default
   return {
     restSeconds: (isCompound ? 120 : 90) + ageBump,
     repRange: isCompound ? '8–10' : '10–12',
@@ -73,77 +72,94 @@ function getRestAndReps(goal, age, isCompound) {
 }
 
 /**
- * Generates a personalized workout split, optional cardio protocol,
+ * Generates a personalized workout split (3, 4, 5, or 6 days), optional cardio protocol,
  * and one-line coach calibration summary from the user's biometrics.
  */
 export function generatePersonalizedPlan(profile = {}) {
   const bio = calculateBiometrics(profile);
-  const daysPerWeek = Number(profile?.daysPerWeek) || 4;
+  const daysPerWeek = Math.max(3, Math.min(6, Number(profile?.daysPerWeek) || 4));
   const setsCompound = bio.age >= 45 || bio.goal === 'longevity' ? 3 : 4;
   const setsAccessory = 3;
 
   const compoundTuning = getRestAndReps(bio.goal, bio.age, true);
   const accessoryTuning = getRestAndReps(bio.goal, bio.age, false);
 
+  const makeExercise = (
+    id,
+    name,
+    isCompound,
+    muscle,
+    primaryMuscles,
+    secondaryMuscles,
+    muscleZones,
+    formCues,
+    overrides = {}
+  ) => {
+    const tuning = isCompound ? compoundTuning : accessoryTuning;
+    const targetSets = overrides.targetSets ?? (isCompound ? setsCompound : setsAccessory);
+    const targetReps = overrides.targetReps ?? tuning.repRange;
+    const restSeconds = overrides.restSeconds ?? tuning.restSeconds;
+    return {
+      id,
+      name,
+      jointCalibrated: overrides.jointCalibrated ?? false,
+      targetSets,
+      sets: `${targetSets} × ${targetReps}`,
+      targetReps,
+      restSeconds,
+      rest: `${restSeconds}s`,
+      rpe: overrides.rpe ?? tuning.rpe,
+      muscle,
+      primaryMuscles,
+      secondaryMuscles,
+      muscleZones,
+      formCues,
+    };
+  };
+
+  // --- Exercise Blocks ---
   const upperExercises = [
     bio.isJointCalibrated
-      ? {
-          id: 'ex1',
-          name: 'Cable Flyes',
-          jointCalibrated: true,
-          targetSets: setsCompound,
-          sets: `${setsCompound} × ${accessoryTuning.repRange}`,
-          targetReps: accessoryTuning.repRange,
-          restSeconds: accessoryTuning.restSeconds,
-          rest: `${accessoryTuning.restSeconds}s`,
-          rpe: accessoryTuning.rpe,
-          muscle: 'Upper & Mid Chest',
-          primaryMuscles: ['Pectoralis Major', 'Clavicular Pectorals'],
-          secondaryMuscles: ['Anterior Deltoids', 'Serratus Anterior'],
-          muscleZones: { view: 'front', primary: ['chest'], secondary: ['shoulders'] },
-          formCues: [
+      ? makeExercise(
+          'ex1',
+          'Cable Flyes',
+          true,
+          'Upper & Mid Chest',
+          ['Pectoralis Major', 'Clavicular Pectorals'],
+          ['Anterior Deltoids', 'Serratus Anterior'],
+          { view: 'front', primary: ['chest'], secondary: ['shoulders'] },
+          [
             'Set pulleys at chest height and step forward into a staggered stance.',
             'Keep a soft 15° bend in your elbows throughout the entire arc.',
             'Bring hands together in front of your sternum and squeeze for 1 full second.',
             'Control the return until you feel a clean, pain-free chest stretch.',
           ],
-        }
-      : {
-          id: 'ex1',
-          name: 'Incline Barbell Press',
-          jointCalibrated: false,
-          targetSets: setsCompound,
-          sets: `${setsCompound} × ${compoundTuning.repRange}`,
-          targetReps: compoundTuning.repRange,
-          restSeconds: compoundTuning.restSeconds,
-          rest: `${compoundTuning.restSeconds}s`,
-          rpe: compoundTuning.rpe,
-          muscle: 'Upper Chest',
-          primaryMuscles: ['Clavicular Pectorals', 'Anterior Deltoids'],
-          secondaryMuscles: ['Triceps Brachii', 'Serratus Anterior'],
-          muscleZones: { view: 'front', primary: ['chest'], secondary: ['shoulders'] },
-          formCues: [
+          { jointCalibrated: true, targetReps: accessoryTuning.repRange, restSeconds: accessoryTuning.restSeconds, rpe: accessoryTuning.rpe }
+        )
+      : makeExercise(
+          'ex1',
+          'Incline Barbell Press',
+          true,
+          'Upper Chest',
+          ['Clavicular Pectorals', 'Anterior Deltoids'],
+          ['Triceps Brachii', 'Serratus Anterior'],
+          { view: 'front', primary: ['chest'], secondary: ['shoulders'] },
+          [
             'Set bench to 30° and retract shoulder blades firmly into the pad.',
             'Grip slightly wider than shoulder-width with wrists stacked over elbows.',
             'Lower the bar under a 3-second eccentric to your upper chest just below the collarbone.',
             'Drive feet into the floor and press explosively without flaring elbows past 45°.',
-          ],
-        },
-    {
-      id: 'ex2',
-      name: bio.isJointCalibrated ? 'Chest-Supported Row' : 'Weighted Pull-Ups',
-      jointCalibrated: bio.isJointCalibrated,
-      targetSets: setsCompound,
-      sets: `${setsCompound} × ${compoundTuning.repRange}`,
-      targetReps: compoundTuning.repRange,
-      restSeconds: compoundTuning.restSeconds,
-      rest: `${compoundTuning.restSeconds}s`,
-      rpe: compoundTuning.rpe,
-      muscle: 'Lats & Upper Back',
-      primaryMuscles: ['Latissimus Dorsi', 'Rhomboids'],
-      secondaryMuscles: ['Biceps Brachii', 'Rear Deltoids'],
-      muscleZones: { view: 'back', primary: ['lats', 'upper_back'], secondary: ['shoulders'] },
-      formCues: bio.isJointCalibrated
+          ]
+        ),
+    makeExercise(
+      'ex2',
+      bio.isJointCalibrated ? 'Chest-Supported Row' : 'Weighted Pull-Ups',
+      true,
+      'Lats & Upper Back',
+      ['Latissimus Dorsi', 'Rhomboids'],
+      ['Biceps Brachii', 'Rear Deltoids'],
+      { view: 'back', primary: ['lats', 'upper_back'], secondary: ['shoulders'] },
+      bio.isJointCalibrated
         ? [
             'Brace chest firmly onto the support pad to eliminate lower-back shear.',
             'Allow shoulder blades to protract fully at the bottom of each rep.',
@@ -156,199 +172,560 @@ export function generatePersonalizedPlan(profile = {}) {
             'Clear your chin above the bar while keeping your ribcage stacked.',
             'Control the descent for 2–3 seconds to maximize lat stretch at the bottom.',
           ],
-    },
-    {
-      id: 'ex3',
-      name: 'Seated Dumbbell Press',
-      jointCalibrated: bio.isJointCalibrated,
-      targetSets: setsAccessory,
-      sets: `${setsAccessory} × ${accessoryTuning.repRange}`,
-      targetReps: accessoryTuning.repRange,
-      restSeconds: accessoryTuning.restSeconds,
-      rest: `${accessoryTuning.restSeconds}s`,
-      rpe: accessoryTuning.rpe,
-      muscle: 'Anterior Delts',
-      primaryMuscles: ['Anterior Deltoids', 'Lateral Deltoids'],
-      secondaryMuscles: ['Triceps Brachii', 'Upper Chest'],
-      muscleZones: { view: 'front', primary: ['shoulders'], secondary: ['chest'] },
-      formCues: [
+      { jointCalibrated: bio.isJointCalibrated }
+    ),
+    makeExercise(
+      'ex3',
+      'Seated Dumbbell Press',
+      false,
+      'Anterior Delts',
+      ['Anterior Deltoids', 'Lateral Deltoids'],
+      ['Triceps Brachii', 'Upper Chest'],
+      { view: 'front', primary: ['shoulders'], secondary: ['chest'] },
+      [
         'Set seat back to 75–80° and brace your core against the backrest.',
         'Tuck elbows slightly forward in the scapular plane (~30° angle).',
         'Press dumbbells overhead smoothly without clanking weights at lockout.',
         'Lower slowly until dumbbells graze shoulder level.',
       ],
-    },
-    {
-      id: 'ex4',
-      name: 'Chest-Supported Cable Row',
-      jointCalibrated: false,
-      targetSets: setsAccessory,
-      sets: `${setsAccessory} × ${accessoryTuning.repRange}`,
-      targetReps: accessoryTuning.repRange,
-      restSeconds: accessoryTuning.restSeconds,
-      rest: `${accessoryTuning.restSeconds}s`,
-      rpe: accessoryTuning.rpe,
-      muscle: 'Rhomboids & Mid Traps',
-      primaryMuscles: ['Rhomboids', 'Mid Traps'],
-      secondaryMuscles: ['Latissimus Dorsi', 'Rear Deltoids', 'Biceps'],
-      muscleZones: { view: 'back', primary: ['upper_back'], secondary: ['lats', 'shoulders'] },
-      formCues: [
+      { jointCalibrated: bio.isJointCalibrated }
+    ),
+    makeExercise(
+      'ex4',
+      'Chest-Supported Cable Row',
+      false,
+      'Rhomboids & Mid Traps',
+      ['Rhomboids', 'Mid Traps'],
+      ['Latissimus Dorsi', 'Rear Deltoids', 'Biceps'],
+      { view: 'back', primary: ['upper_back'], secondary: ['lats', 'shoulders'] },
+      [
         'Anchor sternum onto the pad so momentum cannot assist the pull.',
         'Allow scapulae to protract fully at the start of each rep for maximum stretch.',
         'Pull handles toward your lower sternum while squeezing shoulder blades together.',
         'Hold peak contraction for 1 full second before a controlled return.',
-      ],
-    },
+      ]
+    ),
   ];
 
   const lowerExercises = [
     bio.isJointCalibrated
-      ? {
-          id: 'ex5',
-          name: 'Leg Press (45° Controlled)',
-          jointCalibrated: true,
-          targetSets: setsCompound,
-          sets: `${setsCompound} × ${compoundTuning.repRange}`,
-          targetReps: compoundTuning.repRange,
-          restSeconds: compoundTuning.restSeconds,
-          rest: `${compoundTuning.restSeconds}s`,
-          rpe: compoundTuning.rpe,
-          muscle: 'Quads & Glutes',
-          primaryMuscles: ['Quadriceps', 'Gluteus Maximus'],
-          secondaryMuscles: ['Adductors', 'Hamstrings'],
-          muscleZones: { view: 'front', primary: ['quads'], secondary: ['calves'] },
-          formCues: [
+      ? makeExercise(
+          'ex5',
+          'Leg Press (45° Controlled)',
+          true,
+          'Quads & Glutes',
+          ['Quadriceps', 'Gluteus Maximus'],
+          ['Adductors', 'Hamstrings'],
+          { view: 'front', primary: ['quads'], secondary: ['calves'] },
+          [
             'Place feet shoulder-width apart at mid-sled height with toes slightly out.',
             'Keep lower back and hips glued to the pad throughout the entire rep.',
             'Lower the sled under a 3-second eccentric until knees reach ~90–100°.',
             'Press evenly through mid-foot without locking knees aggressively at the top.',
           ],
-        }
-      : {
-          id: 'ex5',
-          name: 'Barbell Back Squat',
-          jointCalibrated: false,
-          targetSets: setsCompound,
-          sets: `${setsCompound} × ${compoundTuning.repRange}`,
-          targetReps: compoundTuning.repRange,
-          restSeconds: compoundTuning.restSeconds,
-          rest: `${compoundTuning.restSeconds}s`,
-          rpe: compoundTuning.rpe,
-          muscle: 'Quads & Glutes',
-          primaryMuscles: ['Quadriceps', 'Gluteus Maximus'],
-          secondaryMuscles: ['Adductors', 'Erector Spinae', 'Core'],
-          muscleZones: { view: 'front', primary: ['quads'], secondary: ['abs', 'calves'] },
-          formCues: [
+          { jointCalibrated: true }
+        )
+      : makeExercise(
+          'ex5',
+          'Barbell Back Squat',
+          true,
+          'Quads & Glutes',
+          ['Quadriceps', 'Gluteus Maximus'],
+          ['Adductors', 'Erector Spinae', 'Core'],
+          { view: 'front', primary: ['quads'], secondary: ['abs', 'calves'] },
+          [
             'Create a tight upper-back shelf and take a 360° diaphragmatic brace before unracking.',
             'Break simultaneously at hips and knees, tracking knees over the second toe.',
             'Descend until hip crease drops just below knee parallel with neutral spine.',
             'Drive evenly through mid-foot and heel to lock out hips and knees together.',
-          ],
-        },
-    {
-      id: 'ex6',
-      name: 'Romanian Deadlift',
-      jointCalibrated: false,
-      targetSets: setsAccessory,
-      sets: `${setsAccessory} × ${accessoryTuning.repRange}`,
-      targetReps: accessoryTuning.repRange,
-      restSeconds: compoundTuning.restSeconds,
-      rest: `${compoundTuning.restSeconds}s`,
-      rpe: compoundTuning.rpe,
-      muscle: 'Hamstrings',
-      primaryMuscles: ['Hamstrings', 'Gluteus Maximus'],
-      secondaryMuscles: ['Erector Spinae', 'Upper Back', 'Forearms'],
-      muscleZones: { view: 'back', primary: ['hamstrings', 'glutes'], secondary: ['upper_back'] },
-      formCues: [
+          ]
+        ),
+    makeExercise(
+      'ex6',
+      'Romanian Deadlift',
+      false,
+      'Hamstrings',
+      ['Hamstrings', 'Gluteus Maximus'],
+      ['Erector Spinae', 'Upper Back', 'Forearms'],
+      { view: 'back', primary: ['hamstrings', 'glutes'], secondary: ['upper_back'] },
+      [
         'Unlock knees slightly (~15°) and keep that exact knee angle fixed throughout.',
         'Push hips straight back as if closing a car door behind you, keeping bar against thighs.',
         'Stop the descent as soon as hips stop traveling back (mid-shin level).',
         'Squeeze glutes hard to snap hips forward to tall standing posture.',
       ],
-    },
+      { restSeconds: compoundTuning.restSeconds, rpe: compoundTuning.rpe }
+    ),
     bio.isJointCalibrated
-      ? {
-          id: 'ex7',
-          name: 'Seated Leg Curl',
-          jointCalibrated: true,
-          targetSets: setsAccessory,
-          sets: `${setsAccessory} × ${accessoryTuning.repRange}`,
-          targetReps: accessoryTuning.repRange,
-          restSeconds: accessoryTuning.restSeconds,
-          rest: `${accessoryTuning.restSeconds}s`,
-          rpe: accessoryTuning.rpe,
-          muscle: 'Hamstrings',
-          primaryMuscles: ['Hamstrings'],
-          secondaryMuscles: ['Gastrocnemius'],
-          muscleZones: { view: 'back', primary: ['hamstrings'], secondary: ['calves'] },
-          formCues: [
+      ? makeExercise(
+          'ex7',
+          'Seated Leg Curl',
+          false,
+          'Hamstrings',
+          ['Hamstrings'],
+          ['Gastrocnemius'],
+          { view: 'back', primary: ['hamstrings'], secondary: ['calves'] },
+          [
             'Align knee joint with the machine pivot and lock thigh pad snugly.',
             'Pull heels smoothly under the seat until full hamstring contraction.',
             'Pause for 1 second at peak squeeze, then resist for 2–3 seconds.',
           ],
-        }
-      : {
-          id: 'ex7',
-          name: 'Bulgarian Split Squat',
-          jointCalibrated: false,
-          targetSets: setsAccessory,
-          sets: `${setsAccessory} × 10 / leg`,
-          targetReps: '10 / leg',
-          restSeconds: accessoryTuning.restSeconds,
-          rest: `${accessoryTuning.restSeconds}s`,
-          rpe: accessoryTuning.rpe,
-          muscle: 'Unilateral Quads',
-          primaryMuscles: ['Quadriceps', 'Gluteus Medius'],
-          secondaryMuscles: ['Gluteus Maximus', 'Core'],
-          muscleZones: { view: 'front', primary: ['quads'], secondary: ['abs'] },
-          formCues: [
+          { jointCalibrated: true }
+        )
+      : makeExercise(
+          'ex7',
+          'Bulgarian Split Squat',
+          false,
+          'Unilateral Quads',
+          ['Quadriceps', 'Gluteus Medius'],
+          ['Gluteus Maximus', 'Core'],
+          { view: 'front', primary: ['quads'], secondary: ['abs'] },
+          [
             'Place rear laces on bench and step front foot out ~2 feet.',
             'Lean torso slightly forward (~15°) and sink straight down until rear knee hovers.',
             'Drive through the full front foot without letting the front knee cave inward.',
           ],
-        },
-    {
-      id: 'ex8',
-      name: 'Hanging Leg Raises',
-      jointCalibrated: false,
-      targetSets: setsAccessory,
-      sets: `${setsAccessory} × 12–15`,
-      targetReps: '12–15',
-      restSeconds: 60,
-      rest: '60s',
-      rpe: '8.0',
-      muscle: 'Core & Hip Flexors',
-      primaryMuscles: ['Rectus Abdominis', 'Obliques'],
-      secondaryMuscles: ['Hip Flexors', 'Forearms'],
-      muscleZones: { view: 'front', primary: ['abs'], secondary: [] },
-      formCues: [
+          { targetReps: '10 / leg' }
+        ),
+    makeExercise(
+      'ex8',
+      'Hanging Leg Raises',
+      false,
+      'Core & Hip Flexors',
+      ['Rectus Abdominis', 'Obliques'],
+      ['Hip Flexors', 'Forearms'],
+      { view: 'front', primary: ['abs'], secondary: [] },
+      [
         'Hang with active shoulders and lightly depress scapulae to stop swinging.',
         'Curl pelvis upward toward your ribs rather than just swinging legs.',
         'Lower legs with a 2-second negative to zero momentum.',
       ],
-    },
+      { targetReps: '12–15', restSeconds: 60, rpe: '8.0' }
+    ),
   ];
 
-  const sessions = [
-    {
-      id: 'upper_power',
-      day: 'DAY 01',
-      title: bio.isJointCalibrated ? 'Upper Joint-Calibrated Hypertrophy' : 'Upper Power & Mechanical Tension',
-      duration: bio.goal === 'fat_loss' ? '45 MIN' : '52 MIN',
-      strain: bio.goal === 'fat_loss' ? '13.8' : '14.2',
-      image: workoutStrengthImg,
-      exercises: upperExercises,
-    },
-    {
-      id: 'lower_strength',
-      day: 'DAY 02',
-      title: bio.isJointCalibrated ? 'Lower Joint-Friendly Strength & Core' : 'Lower Strength & Posterior Chain',
-      duration: bio.goal === 'fat_loss' ? '48 MIN' : '58 MIN',
-      strain: bio.goal === 'fat_loss' ? '14.6' : '15.6',
-      image: heroAthleteImg,
-      exercises: lowerExercises,
-    },
+  const pushExercises = [
+    makeExercise(
+      'ex9',
+      bio.isJointCalibrated ? 'Machine Chest Press' : 'Flat Dumbbell Bench Press',
+      true,
+      'Mid Chest',
+      ['Pectoralis Major'],
+      ['Anterior Deltoids', 'Triceps Brachii'],
+      { view: 'front', primary: ['chest'], secondary: ['shoulders'] },
+      [
+        'Keep shoulder blades pinned down and back against the bench.',
+        'Lower handles/dumbbells smoothly with elbows at ~45° from your torso.',
+        'Press up and slightly inward without losing chest tension.',
+      ],
+      { jointCalibrated: bio.isJointCalibrated }
+    ),
+    makeExercise(
+      'ex10',
+      'Cable Lateral Raises',
+      false,
+      'Side Delts',
+      ['Lateral Deltoids'],
+      ['Upper Traps'],
+      { view: 'front', primary: ['shoulders'], secondary: [] },
+      [
+        'Set cable at wrist height and lean slightly away from the stack.',
+        'Sweep arm out in the scapular plane until parallel with the floor.',
+        'Control the eccentric back down without letting the weight stack clang.',
+      ],
+      { targetReps: '12–15', restSeconds: 60 }
+    ),
+    makeExercise(
+      'ex11',
+      'Incline Cable Flyes',
+      false,
+      'Upper Chest',
+      ['Clavicular Pectorals'],
+      ['Anterior Deltoids'],
+      { view: 'front', primary: ['chest'], secondary: ['shoulders'] },
+      [
+        'Set bench to 30° centered between two low pulleys.',
+        'Keep a soft fixed bend in your elbows and arc hands upward above your upper chest.',
+        'Hold peak squeeze for 1 second before opening slowly.',
+      ],
+      { targetReps: '12–15', restSeconds: 60 }
+    ),
+    makeExercise(
+      'ex12',
+      'Rope Triceps Pushdown',
+      false,
+      'Triceps',
+      ['Triceps Brachii'],
+      ['Forearms'],
+      { view: 'back', primary: ['arms'], secondary: [] },
+      [
+        'Pin elbows tight to your ribs and hinge forward slightly.',
+        'Extend elbows fully and spread the rope apart at the bottom.',
+        'Return until forearms just break 90° while keeping elbows still.',
+      ],
+      { targetReps: '12–15', restSeconds: 60 }
+    ),
   ];
+
+  const pullExercises = [
+    makeExercise(
+      'ex13',
+      'Wide-Grip Lat Pulldown',
+      true,
+      'Lats',
+      ['Latissimus Dorsi'],
+      ['Biceps Brachii', 'Rhomboids'],
+      { view: 'back', primary: ['lats'], secondary: ['upper_back'] },
+      [
+        'Grip just outside shoulder width and lock thighs snugly under the pad.',
+        'Pull bar down to your upper sternum while driving elbows toward your hips.',
+        'Pause briefly at the bottom and control the stretch all the way up.',
+      ]
+    ),
+    makeExercise(
+      'ex14',
+      'Single-Arm Dumbbell Row',
+      true,
+      'Lats & Mid Back',
+      ['Latissimus Dorsi', 'Rhomboids'],
+      ['Rear Deltoids', 'Biceps'],
+      { view: 'back', primary: ['lats', 'upper_back'], secondary: [] },
+      [
+        'Support one knee and hand on a flat bench with a neutral spine.',
+        'Pull the dumbbell back toward your hip pocket rather than straight up.',
+        'Allow a full controlled protraction stretch at the bottom.',
+      ],
+      { targetReps: '10 / side' }
+    ),
+    makeExercise(
+      'ex15',
+      'Cable Face Pulls',
+      false,
+      'Rear Delts & Upper Back',
+      ['Rear Deltoids', 'Mid Traps'],
+      ['External Rotators'],
+      { view: 'back', primary: ['shoulders', 'upper_back'], secondary: [] },
+      [
+        'Set rope pulley at eye height and grab with a thumbs-back grip.',
+        'Pull toward your forehead while externally rotating forearms.',
+        'Hold peak contraction for 1 second without arching your lower back.',
+      ],
+      { targetReps: '15', restSeconds: 60 }
+    ),
+    makeExercise(
+      'ex16',
+      'Hammer Curls',
+      false,
+      'Biceps & Brachialis',
+      ['Brachialis', 'Biceps Brachii'],
+      ['Forearms'],
+      { view: 'front', primary: ['arms'], secondary: [] },
+      [
+        'Keep elbows pinned to your sides with a neutral thumbs-up grip.',
+        'Curl smoothly to shoulder height without swinging torso.',
+        'Lower under a controlled 2-second eccentric.',
+      ],
+      { targetReps: '10–12', restSeconds: 60 }
+    ),
+  ];
+
+  const legsAndArmsExercises = [
+    makeExercise(
+      'ex17',
+      'Incline Leg Press',
+      true,
+      'Quads',
+      ['Quadriceps', 'Gluteus Maximus'],
+      ['Hamstrings', 'Calves'],
+      { view: 'front', primary: ['quads'], secondary: ['calves'] },
+      [
+        'Use a low-to-medium foot placement to emphasize quad flexion.',
+        'Lower smoothly until knees reach full comfortable depth without lifting hips.',
+        'Drive through mid-foot and stop just short of hard lockout.',
+      ]
+    ),
+    makeExercise(
+      'ex18',
+      'Lying / Seated Leg Curl',
+      false,
+      'Hamstrings',
+      ['Hamstrings'],
+      ['Calves'],
+      { view: 'back', primary: ['hamstrings'], secondary: ['calves'] },
+      [
+        'Keep hips pressed firmly down onto the pad.',
+        'Curl smoothly to full contraction and squeeze for 1 second.',
+        'Lower slowly over 2–3 seconds.',
+      ]
+    ),
+    makeExercise(
+      'ex19',
+      'Preacher Curls',
+      false,
+      'Biceps Short Head',
+      ['Biceps Brachii'],
+      ['Brachialis'],
+      { view: 'front', primary: ['arms'], secondary: [] },
+      [
+        'Anchor triceps flat on the preacher pad with shoulders relaxed down.',
+        'Lower smoothly without snapping elbows straight at the bottom.',
+        'Curl up and squeeze biceps hard at the top.',
+      ],
+      { targetReps: '10–12', restSeconds: 60 }
+    ),
+    makeExercise(
+      'ex20',
+      'Standing Calf Raises',
+      false,
+      'Calves',
+      ['Gastrocnemius', 'Soleus'],
+      [],
+      { view: 'back', primary: ['calves'], secondary: [] },
+      [
+        'Pause 2 seconds at the bottom stretch on every single rep.',
+        'Drive up onto the balls of your feet and squeeze at the top.',
+      ],
+      { targetReps: '12–15', restSeconds: 60 }
+    ),
+  ];
+
+  const fullBodyExercises = [
+    makeExercise(
+      'ex21',
+      'Trap Bar / Dumbbell Deadlift',
+      true,
+      'Full Posterior Chain',
+      ['Glutes', 'Hamstrings', 'Quadriceps'],
+      ['Upper Back', 'Core'],
+      { view: 'back', primary: ['hamstrings', 'glutes'], secondary: ['upper_back'] },
+      [
+        'Hinge hips back, brace your core hard, and keep chest proud.',
+        'Push the floor away with your legs to stand tall without hyperextending.',
+      ]
+    ),
+    makeExercise(
+      'ex22',
+      'Dumbbell Floor Press',
+      true,
+      'Chest & Triceps',
+      ['Pectoralis Major'],
+      ['Triceps Brachii', 'Anterior Deltoids'],
+      { view: 'front', primary: ['chest'], secondary: ['shoulders'] },
+      [
+        'Lower elbows until triceps lightly touch the floor, pause 1 second.',
+        'Press explosively back up while keeping wrists stacked.',
+      ]
+    ),
+    makeExercise(
+      'ex23',
+      'Seated Cable Row',
+      false,
+      'Mid Back',
+      ['Rhomboids', 'Latissimus Dorsi'],
+      ['Biceps'],
+      { view: 'back', primary: ['upper_back', 'lats'], secondary: [] },
+      [
+        'Sit tall with chest up and pull handle to lower ribs.',
+        'Squeeze shoulder blades together for 1 full second.',
+      ]
+    ),
+    makeExercise(
+      'ex24',
+      'Cable Woodchoppers',
+      false,
+      'Core & Obliques',
+      ['Obliques', 'Rectus Abdominis'],
+      ['Shoulders'],
+      { view: 'front', primary: ['abs'], secondary: [] },
+      [
+        'Rotate through your thoracic spine and hips while keeping arms straight.',
+        'Control the return back to the stack without twisting your lower back.',
+      ],
+      { targetReps: '12 / side', restSeconds: 60 }
+    ),
+  ];
+
+  const baseDuration = bio.goal === 'fat_loss' ? 45 : 52;
+  const baseStrain = bio.goal === 'fat_loss' ? 13.8 : 14.2;
+
+  let sessions = [];
+
+  if (daysPerWeek === 3) {
+    sessions = [
+      {
+        id: 'upper_power',
+        day: 'DAY 01',
+        title: bio.isJointCalibrated ? 'Upper Joint-Calibrated Hypertrophy' : 'Upper Power & Mechanical Tension',
+        duration: `${baseDuration} MIN`,
+        strain: baseStrain.toFixed(1),
+        image: workoutStrengthImg,
+        exercises: upperExercises,
+      },
+      {
+        id: 'lower_strength',
+        day: 'DAY 02',
+        title: bio.isJointCalibrated ? 'Lower Joint-Friendly Strength & Core' : 'Lower Strength & Posterior Chain',
+        duration: `${baseDuration + 6} MIN`,
+        strain: (baseStrain + 1.4).toFixed(1),
+        image: heroAthleteImg,
+        exercises: lowerExercises,
+      },
+      {
+        id: 'full_body_metabolic',
+        day: 'DAY 03',
+        title: 'Full Body Conditioning & Volume',
+        duration: `${baseDuration + 3} MIN`,
+        strain: (baseStrain + 0.8).toFixed(1),
+        image: workoutStrengthImg,
+        exercises: fullBodyExercises,
+      },
+    ];
+  } else if (daysPerWeek === 4) {
+    sessions = [
+      {
+        id: 'upper_power',
+        day: 'DAY 01',
+        title: bio.isJointCalibrated ? 'Upper Joint-Calibrated Hypertrophy' : 'Upper Power & Mechanical Tension',
+        duration: `${baseDuration} MIN`,
+        strain: baseStrain.toFixed(1),
+        image: workoutStrengthImg,
+        exercises: upperExercises,
+      },
+      {
+        id: 'lower_strength',
+        day: 'DAY 02',
+        title: bio.isJointCalibrated ? 'Lower Joint-Friendly Strength & Core' : 'Lower Strength & Posterior Chain',
+        duration: `${baseDuration + 6} MIN`,
+        strain: (baseStrain + 1.4).toFixed(1),
+        image: heroAthleteImg,
+        exercises: lowerExercises,
+      },
+      {
+        id: 'push_hypertrophy',
+        day: 'DAY 03',
+        title: 'Push Hypertrophy (Chest, Delts, Triceps)',
+        duration: `${baseDuration - 2} MIN`,
+        strain: (baseStrain - 0.3).toFixed(1),
+        image: workoutStrengthImg,
+        exercises: pushExercises,
+      },
+      {
+        id: 'pull_hypertrophy',
+        day: 'DAY 04',
+        title: 'Pull Hypertrophy (Back, Rear Delts, Biceps)',
+        duration: `${baseDuration} MIN`,
+        strain: (baseStrain + 0.2).toFixed(1),
+        image: heroAthleteImg,
+        exercises: pullExercises,
+      },
+    ];
+  } else if (daysPerWeek === 5) {
+    sessions = [
+      {
+        id: 'upper_power',
+        day: 'DAY 01',
+        title: bio.isJointCalibrated ? 'Upper Joint-Calibrated Hypertrophy' : 'Upper Power & Mechanical Tension',
+        duration: `${baseDuration} MIN`,
+        strain: baseStrain.toFixed(1),
+        image: workoutStrengthImg,
+        exercises: upperExercises,
+      },
+      {
+        id: 'lower_strength',
+        day: 'DAY 02',
+        title: bio.isJointCalibrated ? 'Lower Joint-Friendly Strength & Core' : 'Lower Strength & Posterior Chain',
+        duration: `${baseDuration + 6} MIN`,
+        strain: (baseStrain + 1.4).toFixed(1),
+        image: heroAthleteImg,
+        exercises: lowerExercises,
+      },
+      {
+        id: 'push_day',
+        day: 'DAY 03',
+        title: 'Push Volume (Chest, Delts, Triceps)',
+        duration: `${baseDuration - 2} MIN`,
+        strain: (baseStrain - 0.2).toFixed(1),
+        image: workoutStrengthImg,
+        exercises: pushExercises,
+      },
+      {
+        id: 'pull_day',
+        day: 'DAY 04',
+        title: 'Pull Volume (Lats, Mid Back, Biceps)',
+        duration: `${baseDuration} MIN`,
+        strain: (baseStrain + 0.3).toFixed(1),
+        image: heroAthleteImg,
+        exercises: pullExercises,
+      },
+      {
+        id: 'legs_arms',
+        day: 'DAY 05',
+        title: 'Legs, Arms & Calves Finisher',
+        duration: `${baseDuration + 4} MIN`,
+        strain: (baseStrain + 0.9).toFixed(1),
+        image: workoutStrengthImg,
+        exercises: legsAndArmsExercises,
+      },
+    ];
+  } else {
+    // 6-Day PPL Split
+    sessions = [
+      {
+        id: 'push_a',
+        day: 'DAY 01',
+        title: 'Push A — Chest & Anterior Delts',
+        duration: `${baseDuration} MIN`,
+        strain: baseStrain.toFixed(1),
+        image: workoutStrengthImg,
+        exercises: pushExercises,
+      },
+      {
+        id: 'pull_a',
+        day: 'DAY 02',
+        title: 'Pull A — Width & Biceps',
+        duration: `${baseDuration} MIN`,
+        strain: (baseStrain + 0.3).toFixed(1),
+        image: heroAthleteImg,
+        exercises: pullExercises,
+      },
+      {
+        id: 'legs_a',
+        day: 'DAY 03',
+        title: bio.isJointCalibrated ? 'Legs A — Joint-Friendly Quads & Core' : 'Legs A — Strength & Posterior Chain',
+        duration: `${baseDuration + 6} MIN`,
+        strain: (baseStrain + 1.4).toFixed(1),
+        image: workoutStrengthImg,
+        exercises: lowerExercises,
+      },
+      {
+        id: 'push_b',
+        day: 'DAY 04',
+        title: 'Upper Power & Pressing Volume',
+        duration: `${baseDuration} MIN`,
+        strain: (baseStrain + 0.1).toFixed(1),
+        image: heroAthleteImg,
+        exercises: upperExercises,
+      },
+      {
+        id: 'pull_b',
+        day: 'DAY 05',
+        title: 'Pull B — Back Density & Arms',
+        duration: `${baseDuration - 2} MIN`,
+        strain: (baseStrain - 0.1).toFixed(1),
+        image: workoutStrengthImg,
+        exercises: pullExercises.map((ex) => ({ ...ex, id: `${ex.id}_b` })),
+      },
+      {
+        id: 'legs_b',
+        day: 'DAY 06',
+        title: 'Legs B — Quads, Arms & Calves',
+        duration: `${baseDuration + 4} MIN`,
+        strain: (baseStrain + 0.9).toFixed(1),
+        image: heroAthleteImg,
+        exercises: legsAndArmsExercises,
+      },
+    ];
+  }
 
   const cardioProtocol = bio.needsCardio
     ? {
