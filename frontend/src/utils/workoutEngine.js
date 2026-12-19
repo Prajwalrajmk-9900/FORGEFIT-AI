@@ -161,104 +161,84 @@ export function generatePersonalizedPlan(profile = {}) {
 
   // --- Age 50+ / High-BMI Joint-Friendly Full Body Blocks ---
   const seniorDayA = [
-    makeExercise('s1', 'Box Squat / Goblet Squat', true, 'Quads & Functional Strength', ['Quadriceps', 'Gluteus Maximus'], ['Core'], { view: 'front', primary: ['quads'], secondary: ['abs'] }, [
-      'Lower with control until hips lightly tap the box or bench.',
-      'Stand up smoothly while driving evenly through your mid-foot.',
-    ], { jointCalibrated: true }),
-    makeExercise('s2', 'Machine Chest Press', true, 'Chest & Pressing Stability', ['Pectoralis Major'], ['Anterior Deltoids', 'Triceps'], { view: 'front', primary: ['chest'], secondary: ['shoulders'] }, [
-      'Adjust seat so handles align with mid-chest and keep shoulders back.',
-      'Press smoothly without aggressively locking out elbows.',
-    ], { jointCalibrated: true }),
-    makeExercise('s3', 'Chest-Supported Cable Row', true, 'Upper Back & Posture', ['Rhomboids', 'Mid Traps'], ['Latissimus Dorsi', 'Biceps'], { view: 'back', primary: ['upper_back'], secondary: ['lats'] }, [
-      'Keep your chest braced against the pad to protect the lower back.',
-      'Squeeze shoulder blades together for 1 full second on every rep.',
-    ], { jointCalibrated: true }),
-    makeExercise('s4', 'Seated Leg Curl', false, 'Hamstrings', ['Hamstrings'], ['Calves'], { view: 'back', primary: ['hamstrings'], secondary: ['calves'] }, [
-      'Align knee joint with the machine pivot before curling.',
-      'Pause briefly at full squeeze and return over 2–3 seconds.',
-    ], { jointCalibrated: true }),
+    makeExercise(
+      's1',
+      'Box Squat / Goblet Squat',
+      true,
+      'Quads & Functional Strength',
+      ['Quadriceps', 'Gluteus Maximus'],
+      ['Core'],
+      { view: 'front', primary: ['quads'], secondary: ['abs'] },
+      [
+        'Lower with control until hips lightly tap the box or bench.',
+        'Stand up smoothly while driving evenly through your mid-foot.',
+      ],
+      { jointCalibrated: true }
+    ),
+    makeExercise(
+      's2',
+      'Machine Chest Press',
+      true,
+      'Chest & Pressing Stability',
+      ['Pectoralis Major'],
+      ['Anterior Deltoids', 'Triceps'],
+      { view: 'front', primary: ['chest'], secondary: ['shoulders'] },
+      [
+        'Adjust seat so handles align with mid-chest and keep shoulders back.',
+        'Press smoothly without aggressively locking out elbows.',
+      ],
+      { jointCalibrated: true }
+    ),
+    makeExercise(
+      's3',
+      'Chest-Supported Cable Row',
+      true,
+      'Upper Back & Posture',
+      ['Rhomboids', 'Mid Traps'],
+      ['Latissimus Dorsi', 'Biceps'],
+      { view: 'back', primary: ['upper_back'], secondary: ['lats'] },
+      [
+        'Keep your chest braced against the pad to protect the lower back.',
+        'Squeeze shoulder blades together for 1 full second on every rep.',
+      ],
+      { jointCalibrated: true }
+    ),
+    makeExercise(
+      's4',
+      'Seated Leg Curl',
+      false,
+      'Hamstrings',
+      ['Hamstrings'],
+      ['Calves'],
+      { view: 'back', primary: ['hamstrings'], secondary: ['calves'] },
+      [
+        'Align knee joint with the machine pivot before curling.',
+        'Pause briefly at full squeeze and return over 2–3 seconds.',
+      ],
+      { jointCalibrated: true }
+    ),
   ];
 
   const seniorDayB = [
-    makeExercise('s5', 'Leg Press (45° Controlled)', true, 'Quads & Glutes', ['Quadriceps', 'Gluteus Maximus'], ['Hamstrings'], { view: 'front', primary: ['quads'], secondary: ['calves'] }, [
-      'Place feet shoulder-width apart and keep lower back glued to the pad.',
-      'Press evenly without locking out knees.',
-    ], { jointCalibrated: true }),
-    makeExercise('s6', 'Neutral-Grip Lat Pulldown', true, 'Lats & Upper Back', ['Latissimus Dorsi'], ['Biceps', 'Rhomboids'], { view: 'back', primary: ['lats'], secondary: ['upper_back'] }, [
-      'Use a neutral-grip handle to keep shoulders in a comfortable track.',
-      'Pull smoothly to upper chest and control the return.',
-    ], { jointCalibrated: true }),
-    makeExercise('s7', 'Dumbbell Farmer’s Carry', false, 'Grip, Core & Bone Density', ['Forearms', 'Traps', 'Core'], ['Glutes', 'Shoulders'], { view: 'front', primary: ['abs'], secondary: ['shoulders'] }, [
-      'Hold moderate dumbbells at your sides with tall posture.',
-      'Walk slowly for 30–40 seconds keeping ribs stacked over hips.',
-    ], { targetReps: '35s walk', jointCalibrated: true }),
-    makeExercise('s8', 'Seated Cable Face Pulls', false, 'Rear Delts & Shoulder Health', ['Rear Deltoids', 'Mid Traps'], ['External Rotators'], { view: 'back', primary: ['shoulders', 'upper_back'], secondary: [] }, [
-      'Pull the rope toward your forehead with thumbs pointing back.',
-      'Focus on smooth control rather than heavy weight.',
-    ], { targetReps: '15', jointCalibrated: true }),
-  ];
-
-  const seniorDayC = [
-    makeExercise('s9', 'Dumbbell Romanian Deadlift (Light)', true, 'Posterior Chain & Hip Hinge', ['Hamstrings', 'Glutes'], ['Lower Back'], { view: 'back', primary: ['hamstrings', 'glutes'], secondary: [] }, [
-      'Keep a soft bend in knees and slide dumbbells along your thighs.',
-      'Stop as soon as you feel a clean hamstring stretch, then stand tall.',
-    ], { jointCalibrated: true }),
-    makeExercise('s10', 'Incline Dumbbell Press (30°)', true, 'Upper Chest & Shoulders', ['Clavicular Pectorals'], ['Anterior Deltoids', 'Triceps'], { view: 'front', primary: ['chest'], secondary: ['shoulders'] }, [
-      'Tuck elbows slightly (~30–45°) to stay easy on the shoulders.',
-      'Lower with a controlled 2–3 second tempo.',
-    ], { jointCalibrated: true }),
-    makeExercise('s11', 'Standing Calf Raises', false, 'Ankle Stability & Balance', ['Gastrocnemius', 'Soleus'], [], { view: 'back', primary: ['calves'], secondary: [] }, [
-      'Hold a rail for balance if needed and pause 1 second at top and bottom.',
-    ], { targetReps: '12–15', jointCalibrated: true }),
-    makeExercise('s12', 'Dead Bug / Pallof Press', false, 'Core Stability', ['Rectus Abdominis', 'Obliques'], [], { view: 'front', primary: ['abs'], secondary: [] }, [
-      'Brace core gently to keep lower back neutral with zero twisting.',
-    ], { targetReps: '10 / side', jointCalibrated: true }),
-  ];
-
-  // --- Standard / Younger & Mid-Age Exercise Blocks ---
-  const upperExercises = [
-    bio.isJointCalibrated
-      ? makeExercise('ex1', 'Incline Dumbbell Press', true, 'Upper Chest', ['Clavicular Pectorals', 'Anterior Deltoids'], ['Triceps Brachii'], { view: 'front', primary: ['chest'], secondary: ['shoulders'] }, [
-          'Set bench to 30° and tuck elbows slightly in the scapular plane.',
-          'Control a 3-second eccentric and press smoothly.',
-        ], { jointCalibrated: true })
-      : makeExercise('ex1', 'Incline Barbell Press', true, 'Upper Chest', ['Clavicular Pectorals', 'Anterior Deltoids'], ['Triceps Brachii', 'Serratus Anterior'], { view: 'front', primary: ['chest'], secondary: ['shoulders'] }, [
-          'Set bench to 30° and retract shoulder blades firmly into the pad.',
-          'Lower under a 3-second eccentric and drive feet into the floor.',
-        ]),
-    makeExercise('ex2', bio.isJointCalibrated ? 'Chest-Supported Row' : 'Weighted Pull-Ups', true, 'Lats & Upper Back', ['Latissimus Dorsi', 'Rhomboids'], ['Biceps Brachii', 'Rear Deltoids'], { view: 'back', primary: ['lats', 'upper_back'], secondary: ['shoulders'] }, [
-      'Drive elbows down toward your hips and hold peak contraction for 1 second.',
-      'Control the full stretch on every rep.',
-    ], { jointCalibrated: bio.isJointCalibrated }),
-    makeExercise('ex3', 'Seated Dumbbell Press', false, 'Anterior Delts', ['Anterior Deltoids', 'Lateral Deltoids'], ['Triceps Brachii'], { view: 'front', primary: ['shoulders'], secondary: ['chest'] }, [
-      'Tuck elbows ~30° forward and press overhead smoothly without clanking.',
-    ]),
-    makeExercise('ex4', 'Chest-Supported Cable Row', false, 'Rhomboids & Mid Traps', ['Rhomboids', 'Mid Traps'], ['Latissimus Dorsi', 'Biceps'], { view: 'back', primary: ['upper_back'], secondary: ['lats'] }, [
-      'Pull handles toward lower sternum while squeezing shoulder blades together.',
-    ]),
-  ];
-
-  const lowerExercises = [
-   bio.isJointCalibrated
-      ? makeExercise(
-          'ex7',
-          'Seated Leg Curl',
-          false,
-          'Hamstrings',
-          ['Hamstrings'],
-          ['Gastrocnemius'],
-          { view: 'back', primary: ['hamstrings'], secondary: ['calves'] },
-          ['Control a 2–3 second return on every rep.'],
-          { targetReps: accessoryTuning.repRange, jointCalibrated: true }
-        )
-      : makeExercise(
-          'ex7',
-          'Bulgarian Split Squat',
-          false,
-          'Unilateral Quads',
-          ['Quadriceps', 'Gluteus Medius'],
-          ['Gluteus Maximus'],
-          { view: 'front', primary: ['quads'], secondary: ['abs'] },
-          ['Lean torso slightly forward and sink straight down.'],
-          { targetReps: '10 / leg', jointCalibrated: false }
-        ),
+    makeExercise(
+      's5',
+      'Leg Press (45° Controlled)',
+      true,
+      'Quads & Glutes',
+      ['Quadriceps', 'Gluteus Maximus'],
+      ['Hamstrings'],
+      { view: 'front', primary: ['quads'], secondary: ['calves'] },
+      [
+        'Place feet shoulder-width apart and keep lower back glued to the pad.',
+        'Press evenly without locking out knees.',
+      ],
+      { jointCalibrated: true }
+    ),
+    makeExercise(
+      's6',
+      'Neutral-Grip Lat Pulldown',
+      true,
+      'Lats & Upper Back',
+      ['Latissimus Dorsi'],
+      ['Biceps', 'Rhomboids'],
+      { view:
