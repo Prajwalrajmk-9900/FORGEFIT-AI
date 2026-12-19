@@ -239,14 +239,26 @@ export function generatePersonalizedPlan(profile = {}) {
   ];
 
   const lowerExercises = [
-    bio.isJointCalibrated
-      ? makeExercise('ex5', 'Leg Press (45° Controlled)', true, 'Quads & Glutes', ['Quadriceps', 'Gluteus Maximus'], ['Adductors', 'Hamstrings'], { view: 'front', primary: ['quads'], secondary: ['calves'] }, [
-          'Keep lower back glued to the pad and press evenly through mid-foot.',
-        ], { jointCalibrated: true })
-      : makeExercise('ex5', 'Barbell Back Squat', true, 'Quads & Glutes', ['Quadriceps', 'Gluteus Maximus'], ['Adductors', 'Erector Spinae', 'Core'], { view: 'front', primary: ['quads'], secondary: ['abs', 'calves'] }, [
-          'Brace 360° before unracking and track knees over toes.',
-        ]),
-    makeExercise('ex6', 'Romanian Deadlift', false, 'Hamstrings', ['Hamstrings', 'Gluteus Maximus'], ['Erector Spinae'], { view: 'back', primary: ['hamstrings', 'glutes'], secondary: ['upper_back'] }, [
-      'Push hips straight back while keeping the bar close to your thighs.',
-    ]),
-    makeExercise('ex7', bio.isJointCalibrated ? 'Seated Leg Curl' : 'Bulgarian Split Squat', false, bio.isJointCalibrated ? 'Hamstrings' : 'Unilateral Quads',
+   bio.isJointCalibrated
+      ? makeExercise(
+          'ex7',
+          'Seated Leg Curl',
+          false,
+          'Hamstrings',
+          ['Hamstrings'],
+          ['Gastrocnemius'],
+          { view: 'back', primary: ['hamstrings'], secondary: ['calves'] },
+          ['Control a 2–3 second return on every rep.'],
+          { targetReps: accessoryTuning.repRange, jointCalibrated: true }
+        )
+      : makeExercise(
+          'ex7',
+          'Bulgarian Split Squat',
+          false,
+          'Unilateral Quads',
+          ['Quadriceps', 'Gluteus Medius'],
+          ['Gluteus Maximus'],
+          { view: 'front', primary: ['quads'], secondary: ['abs'] },
+          ['Lean torso slightly forward and sink straight down.'],
+          { targetReps: '10 / leg', jointCalibrated: false }
+        ),
